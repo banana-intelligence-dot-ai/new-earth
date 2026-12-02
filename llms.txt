@@ -4,6 +4,7 @@
 
 - Play: https://www.natepeace.com/games/new-earth/
 - Classic mode, where you fly the rocket yourself past 100 bodies against a robot's time: https://www.natepeace.com/games/new-earth/classic/
+- For agents (what to do, level data): https://www.natepeace.com/games/new-earth/agents.md
 - Every level is checked by a solver before it ships, so each one can be won.
 - Progress is stored only in the player's browser. Nothing is collected.
 - Made by Banana Intelligence LLC.
