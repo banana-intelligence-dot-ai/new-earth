@@ -190,7 +190,7 @@ const sfx = {
 
 // ---- level state ----
 let n = 1, L, ang = 0, pow = 100, tries = 0, mode = 'aim';   // aim | fly | wait | won
-let S = null, trail = [], ghost = [], mark = null, drag = null, fx = null, fxRaf = 0, raf = 0, last = 0, acc = 0, launched = false;
+let S = null, trail = [], ghost = [], mark = null, drag = null, fx = null, fxRaf = 0, hintRaf = 0, hintT0 = 0, raf = 0, last = 0, acc = 0, launched = false;
 const aims = {};
 const INTRO = {
   1: 'Reach New Earth. A world sits in the way, so no straight shot works. Pull the rocket back, let go, and let gravity bend it around.',
@@ -230,18 +230,20 @@ function setAim(a, p, quiet) {
 }
 
 function load(k) {
-  cancelAnimationFrame(raf); cancelAnimationFrame(fxRaf); fx = null;
+  cancelAnimationFrame(raf); cancelAnimationFrame(fxRaf); cancelAnimationFrame(hintRaf); fx = null;
   n = Math.min(TOTAL, Math.max(1, k)); L = LEVELS[n - 1];
   [ang, pow] = aims[n] || L.aim; tries = 0; mode = 'aim'; S = null; trail = []; ghost = []; mark = null; drag = null;
   stars = makeStars(n);
   $('won').classList.remove('on');
   setNote(INTRO[n] || HOW, !INTRO[n]);
   try { history.replaceState(null, '', n > 1 ? '?level=' + n : location.pathname); } catch {}
-  hud(); draw();
+  hintT0 = performance.now(); hud(); draw();
+  if (n === 1 && !save.pullHint && !reduced.matches) hintRaf = requestAnimationFrame(hintLoop);
 }
 
 function launch() {
   if (mode !== 'aim') return;
+  dismissHint();
   if (!launched) { launched = true; track('launch'); }
   tries++; mode = 'fly'; S = newShot(L, ang, pow); trail = []; mark = null; fx = null;
   setNote('Rocket away.', true); sfx.launch(); hud();
@@ -331,6 +333,14 @@ function ring(x, y, r0, r1, col, t0) {
 function pulse() {
   cancelAnimationFrame(fxRaf); draw();
   if (!reduced.matches && fx && performance.now() - fx.t0 < 800) fxRaf = requestAnimationFrame(pulse);
+}
+function hintLoop(now) {
+  draw();
+  if (now - hintT0 < 1000 && n === 1 && !save.pullHint) hintRaf = requestAnimationFrame(hintLoop);
+}
+function dismissHint() {
+  if (n !== 1 || save.pullHint) return;
+  save.pullHint = true; persist(); cancelAnimationFrame(hintRaf); draw();
 }
 function body(b, p) {
   const { x, y } = p, r = b.r;
@@ -454,6 +464,15 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(L.s.x, L.s.y); ctx.lineTo(bx, by); ctx.stroke();
       ctx.beginPath(); ctx.arc(bx, by, fl(2.4, 6), 0, 7); ctx.fillStyle = '#FFD23F'; ctx.fill();
     }
+    if (n === 1 && !save.pullHint) {
+      const p = reduced.matches ? 1 : Math.min(1, (performance.now() - hintT0) / 900);
+      const d = fl(18, 28) + p * fl(14, 22), bx = L.s.x - c * d, by = L.s.y - s * d;
+      ctx.save(); ctx.globalAlpha = .25 + p * .25; ctx.strokeStyle = '#f2f2f2'; ctx.lineWidth = fl(1, 1.5); ctx.setLineDash([fl(3, 5), fl(3, 5)]);
+      ctx.beginPath(); ctx.moveTo(L.s.x, L.s.y); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+      ctx.translate((L.s.x + bx) / 2, (L.s.y + by) / 2 - fl(7, 11)); if (view.p) ctx.rotate(Math.PI / 2);
+      ctx.font = `600 ${fl(6, 12)}px ` + getComputedStyle(document.documentElement).getPropertyValue('--sans'); ctx.textAlign = 'center'; ctx.fillStyle = '#f2f2f2';
+      ctx.fillText('Pull back, then let go', 0, 0); ctx.restore();
+    }
     rocket(L.s.x, L.s.y, ang);
   } else if (S && (mode === 'fly' || mode === 'won')) {
     rocket(S.x, S.y, Math.atan2(-S.vy, S.vx) / RAD);
@@ -470,6 +489,7 @@ function nearRocket(e) { const p = at(e); return Math.hypot(p.x - L.s.x, p.y - L
 cv.addEventListener('touchstart', e => { if (mode === 'aim') e.preventDefault(); }, { passive: false });
 cv.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
 cv.addEventListener('pointerdown', e => {
+  dismissHint();
   if (mode !== 'aim' || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const near = nearRocket(e);
   const p = at(e);
