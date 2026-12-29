@@ -141,6 +141,7 @@ for (let n = from; n <= to; n++) {
     if (miss < 0.12) break;
   }
   if (!best) { console.error('no level found for', n); process.exit(1); }
+  if (n === 1) best.L.aim = [7.5, 100]; // a curved near miss, one angle tap from a win
   out.push(best.L);
   console.log(n, 'window target', P.width.toFixed(1), 'got', best.sv.width.toFixed(1), 'share', (best.sv.share * 100).toFixed(2) + '%');
 }
