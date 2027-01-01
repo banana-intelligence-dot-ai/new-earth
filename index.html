@@ -425,6 +425,7 @@ function draw() {
   ctx.setLineDash([]);
   if (ghost.length) dots(ghost, .08, .3, fl(.9, 1.4));
   if (trail.length) dots(trail, .2, .95, fl(1.1, 1.5));
+  if (mode === 'aim') dots(preview(L, ang, pow), .12, .45, fl(1, 1.8));
   // New Earth
   const T = L.t;
   ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(111,168,255,.55)'; ctx.lineWidth = .8;
@@ -453,10 +454,6 @@ function draw() {
   if (mode === 'won') for (const [a, b, dt] of [[T.r + 3, T.r + 20, 0], [T.r + 3, T.r + 30, 160]]) ring(T.x, T.y, a, b, 'rgba(111,168,255,.9)', fx ? fx.t0 + dt : 0);
   if (mode === 'aim') {
     const c = Math.cos(ang * RAD), s = -Math.sin(ang * RAD);
-    // short dotted preview: where the rocket starts off, not where gravity takes it
-    ctx.fillStyle = 'rgba(242,242,242,.9)';
-    const len = pow * .55, dr = fl(1, 1.8), gap = fl(6, 9);
-    for (let d = fl(10, 17); d <= len; d += gap) { ctx.beginPath(); ctx.arc(L.s.x + c * d, L.s.y + s * d, dr, 0, 7); ctx.fill(); }
     if (drag && drag.live) {
       // the stretched band: from the rocket back to the pull point, as long as the pull is strong
       const pl = pow / PULL, bx = L.s.x - c * pl, by = L.s.y - s * pl;

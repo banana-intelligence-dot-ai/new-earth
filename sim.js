@@ -41,6 +41,16 @@ function fly(L, ang, pow) {
   while (!r) r = step(L, S);
   return { r, S };
 }
+// A short aiming guide. Stop at a collision or after two seconds, before the full flight is known.
+function preview(L, ang, pow) {
+  const S = newShot(L, ang, pow), path = [S.x, S.y];
+  for (let i = 0; i < 240; i++) {
+    const r = step(L, S);
+    if (S.n % 6 === 0 || r) path.push(S.x, S.y);
+    if (r) break;
+  }
+  return path;
+}
 // Every shot on a grid: angles -100..100 by half a degree, power 40..150 by 2.5.
 // A "safe" shot wins, and still wins half a degree either side and one power point either side,
 // so a player one click off still gets there. A level is winnable only if it has a safe shot.
